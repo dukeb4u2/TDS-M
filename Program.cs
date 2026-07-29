@@ -24,7 +24,12 @@ internal static class Program
                     "TDS Macro Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
             };
             using var form = new MainForm();
-            form.Shown += (_, _) => CrashReporter.Log("Main window ready.");
+            form.Shown += (_, _) =>
+            {
+                CrashReporter.Log("Main window ready.");
+                if (args.Contains("--mini", StringComparer.OrdinalIgnoreCase))
+                    form.StartInMiniMode();
+            };
             Application.Run(form);
         }
         catch (Exception error)
@@ -105,8 +110,28 @@ internal static class SelfTest
             var builtIns = new BuiltInAssetStore(Path.Combine(root, "builtins"));
             if (builtIns.Maps.RegularMaps.Count < 60 || builtIns.Maps.HardcoreMaps.Count != 4 ||
                 !File.Exists(builtIns.Ui("play").FileName) ||
-                !File.Exists(builtIns.Ui("tds_players_label").FileName))
+                !File.Exists(builtIns.Ui("tds_players_label").FileName) ||
+                !File.Exists(builtIns.Ui("vip_computer_survival").FileName) ||
+                !File.Exists(builtIns.Ui("vip_computer_hardcore").FileName))
                 throw new InvalidOperationException("Built-in TDS UI/map assets failed validation.");
+            var pause = new PauseController();
+            if (!pause.Pause() || !pause.IsPaused)
+                throw new InvalidOperationException("Pause controller did not enter the paused state.");
+            using (var pausedCancellation = new CancellationTokenSource(30))
+            {
+                try
+                {
+                    pause.WaitIfPausedAsync(pausedCancellation.Token).GetAwaiter().GetResult();
+                    throw new InvalidOperationException("Paused playback did not wait.");
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected: the gate remained paused until cancellation.
+                }
+            }
+            if (!pause.Resume() || pause.IsPaused)
+                throw new InvalidOperationException("Pause controller did not resume.");
+            pause.WaitIfPausedAsync(CancellationToken.None).GetAwaiter().GetResult();
             Console.WriteLine("SELF-TEST PASS");
         }
         finally

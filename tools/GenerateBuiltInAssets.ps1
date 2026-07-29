@@ -100,6 +100,8 @@ $crops = @(
     @('Special modes selection screen.png', 'special_badlands', 674, 624, 149, 59),
     @('Special modes selection screen.png', 'special_polluted', 900, 603, 158, 82),
     @('Special modes selection screen.png', 'special_pizza', 1109, 621, 150, 63),
+    @('Survival map selection.png', 'vip_computer_survival', 1160, 210, 205, 205),
+    @('Hardcore map selection.png', 'vip_computer_hardcore', 1180, 235, 205, 185),
     @('E popup.png', 'override_e_prompt', 928, 398, 98, 87),
     @('Override map popup.png', 'override_popup', 692, 230, 538, 35),
     @('Override map popup.png', 'filter_all', 688, 268, 75, 30),

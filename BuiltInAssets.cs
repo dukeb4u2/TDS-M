@@ -22,7 +22,7 @@ public sealed class MapCatalog
 
 public sealed class BuiltInAssetStore
 {
-    private const string AssetVersion = "0.2";
+    private const string AssetVersion = "0.3";
     private readonly string _root;
     private readonly Dictionary<string, (double X, double Y, double W, double H)> _regions =
         new(StringComparer.OrdinalIgnoreCase)
@@ -46,6 +46,8 @@ public sealed class BuiltInAssetStore
             ["special_badlands"] = (.29, .38, .18, .28),
             ["special_polluted"] = (.41, .38, .18, .28),
             ["special_pizza"] = (.53, .38, .18, .28),
+            ["vip_computer_survival"] = (.48, .08, .34, .58),
+            ["vip_computer_hardcore"] = (.48, .08, .34, .58),
             ["override_e_prompt"] = (.38, .25, .25, .40),
             ["override_popup"] = (.33, .16, .35, .20),
             ["filter_all"] = (.33, .19, .12, .16),

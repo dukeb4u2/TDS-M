@@ -8,9 +8,11 @@ public sealed class MacroEngine
     private readonly ProfileStore _store;
     private readonly GuidedLobbyRunner _guidedLobby;
     private readonly TdsGameDetector _tdsDetector;
+    private readonly PauseController _pause = new();
     private readonly Action<string> _log;
 
     public bool IsRunning { get; private set; }
+    public bool IsPaused => _pause.IsPaused;
     public MacroPhase? CurrentPhase { get; private set; }
 
     public MacroEngine(VisionService vision, ProfileStore store, BuiltInAssetStore assets,
@@ -20,13 +22,14 @@ public sealed class MacroEngine
         _store = store;
         _tdsDetector = tdsDetector;
         _log = log;
-        _guidedLobby = new GuidedLobbyRunner(vision, store, assets, log);
+        _guidedLobby = new GuidedLobbyRunner(vision, store, assets, _pause, log);
     }
 
     public async Task RunWorkflowAsync(MacroProfile profile, CancellationToken cancellation)
     {
         if (IsRunning) throw new InvalidOperationException("A macro is already running.");
         IsRunning = true;
+        _pause.Resume();
         var completedWins = 0;
         var returnToLobby = true;
         try
@@ -37,19 +40,11 @@ public sealed class MacroEngine
             {
                 if (returnToLobby)
                 {
-                    if (profile.UseSmartLobby)
+                    await _guidedLobby.RunEntryAsync(profile, cancellation);
+                    if (!profile.GameMode.Equals("Special Modes", StringComparison.OrdinalIgnoreCase))
                     {
-                        await _guidedLobby.RunEntryAsync(profile, cancellation);
-                        if (!profile.GameMode.Equals("Special Modes", StringComparison.OrdinalIgnoreCase))
-                        {
-                            await RunPhaseAsync(profile, MacroPhase.MapRoute, false, cancellation,
-                                _guidedLobby.OverridePrompt);
-                            await _guidedLobby.RunMapSelectionAsync(profile, cancellation);
-                        }
-                    }
-                    else
-                    {
-                        await RunPhaseAsync(profile, MacroPhase.Lobby, false, cancellation);
+                        await _guidedLobby.NavigateToOverrideAsync(profile, cancellation);
+                        await _guidedLobby.RunMapSelectionAsync(profile, cancellation);
                     }
                     await RunPhaseAsync(profile, MacroPhase.Align, false, cancellation);
                 }
@@ -86,6 +81,7 @@ public sealed class MacroEngine
         }
         finally
         {
+            _pause.Resume();
             CurrentPhase = null;
             IsRunning = false;
             InputPlayer.ReleaseSafetyKeys();
@@ -103,6 +99,7 @@ public sealed class MacroEngine
 
         foreach (var action in actions)
         {
+            await _pause.WaitIfPausedAsync(cancellation);
             if (stopWhenVisible is not null && _guidedLobby.IsVisible(profile, stopWhenVisible))
             {
                 InputPlayer.ReleaseSafetyKeys();
@@ -151,7 +148,7 @@ public sealed class MacroEngine
         {
             var checksScreen = watchTerminal || stopWhenVisible is not null;
             var chunk = Math.Min(remaining, checksScreen ? profile.VisionPollMs : 1_000);
-            await Task.Delay(chunk, cancellation);
+            await _pause.DelayAsync(chunk, cancellation);
             remaining -= chunk;
             if (checksScreen && sinceCheck.ElapsedMilliseconds >= profile.VisionPollMs)
             {
@@ -172,11 +169,12 @@ public sealed class MacroEngine
         CancellationToken cancellation)
     {
         var template = ResolveTemplate(profile, action.TemplateId);
-        var timeout = Stopwatch.StartNew();
+        var elapsed = 0;
         _log($"{(click ? "Find + click" : "Wait")}: {template.Name}");
-        while (timeout.ElapsedMilliseconds < action.TimeoutMs)
+        while (elapsed < action.TimeoutMs)
         {
             cancellation.ThrowIfCancellationRequested();
+            await _pause.WaitIfPausedAsync(cancellation);
             var match = _vision.Find(profile, template, _store);
             if (match.Found)
             {
@@ -184,7 +182,8 @@ public sealed class MacroEngine
                 if (click) InputPlayer.Click(match.ScreenCenter);
                 return;
             }
-            await Task.Delay(profile.VisionPollMs, cancellation);
+            await _pause.DelayAsync(profile.VisionPollMs, cancellation);
+            elapsed += profile.VisionPollMs;
         }
         throw new TimeoutException($"Timed out waiting for image '{template.Name}'.");
     }
@@ -193,11 +192,12 @@ public sealed class MacroEngine
         CancellationToken cancellation)
     {
         var template = ResolveTemplate(profile, action.TemplateId);
-        var timeout = Stopwatch.StartNew();
+        var elapsed = 0;
         _log($"Move {(Keys)action.VirtualKey} until {template.Name}");
-        while (timeout.ElapsedMilliseconds < action.TimeoutMs)
+        while (elapsed < action.TimeoutMs)
         {
             cancellation.ThrowIfCancellationRequested();
+            await _pause.WaitIfPausedAsync(cancellation);
             var match = _vision.Find(profile, template, _store);
             if (match.Found)
             {
@@ -205,9 +205,10 @@ public sealed class MacroEngine
                 return;
             }
             InputPlayer.Key(action.VirtualKey, true);
-            try { await Task.Delay(Math.Clamp(action.PulseMs, 30, 2_000), cancellation); }
+            try { await _pause.DelayAsync(Math.Clamp(action.PulseMs, 30, 2_000), cancellation); }
             finally { InputPlayer.Key(action.VirtualKey, false); }
-            await Task.Delay(80, cancellation);
+            await _pause.DelayAsync(80, cancellation);
+            elapsed += Math.Clamp(action.PulseMs, 30, 2_000) + 80;
         }
         throw new TimeoutException($"Could not reach visual checkpoint '{template.Name}'.");
     }
@@ -215,13 +216,15 @@ public sealed class MacroEngine
     private async Task<TerminalState> WaitForTerminalAsync(MacroProfile profile, int timeoutMs,
         CancellationToken cancellation)
     {
-        var timeout = Stopwatch.StartNew();
-        while (timeout.ElapsedMilliseconds < timeoutMs)
+        var elapsed = 0;
+        while (elapsed < timeoutMs)
         {
             cancellation.ThrowIfCancellationRequested();
+            await _pause.WaitIfPausedAsync(cancellation);
             var terminal = DetectTerminal(profile);
             if (terminal != TerminalState.None) return terminal;
-            await Task.Delay(profile.VisionPollMs, cancellation);
+            await _pause.DelayAsync(profile.VisionPollMs, cancellation);
+            elapsed += profile.VisionPollMs;
         }
         throw new TimeoutException("Timed out waiting for a win or loss screen.");
     }
@@ -250,6 +253,20 @@ public sealed class MacroEngine
     private static VisionTemplate ResolveTemplate(MacroProfile profile, string? id) =>
         profile.Templates.FirstOrDefault(t => t.Id == id) ??
         throw new InvalidOperationException("This vision action refers to a missing template.");
+
+    public void TogglePause()
+    {
+        if (!IsRunning) return;
+        if (_pause.IsPaused)
+        {
+            if (_pause.Resume()) _log("Playback resumed.");
+        }
+        else if (_pause.Pause())
+        {
+            InputPlayer.ReleaseSafetyKeys();
+            _log("Playback paused.");
+        }
+    }
 
     private void RequireRoblox(MacroProfile profile)
     {

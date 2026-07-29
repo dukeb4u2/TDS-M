@@ -8,9 +8,9 @@ saved profiles, image recognition, guided lobby navigation, and win/loss recover
 > Simulator developers. Automation may be restricted by their rules; use it at
 > your own risk.
 
-## Current v0.2.1 features
+## Current v0.3.0 features
 
-- Saved macro profiles with separate `Lobby`, `MapRoute`, `Align`, `Match`, and
+- Saved macro profiles with only the strategy-specific `Align`, `Match`, and
   `LossRecovery` recordings
 - Continuous mode and an optional maximum-win limit
 - Always-on-top option
@@ -26,7 +26,9 @@ saved profiles, image recognition, guided lobby navigation, and win/loss recover
   - Special Modes: Badlands II, Polluted Wasteland II, and Pizza Party
 - VIP map override navigation, difficulty filtering, and a built-in searchable
   catalog of regular and Hardcore map icons
+- Automatic movement from the selection-world spawn to the VIP override computer
 - Optional Glass, Committed, and Limitation modifier voting for winning profiles
+- TinyTask-style five-button Mini Mode: Record, Run, Pause/Resume, Stop, and Expand
 - Win/loss branching:
   - win: return through the lobby workflow and start again
   - loss: run `LossRecovery` and retry without repeating lobby movement
@@ -54,10 +56,9 @@ not code-signed.
 2. Open TDS Macro Studio and target the Roblox window.
 3. Create a profile, choose the mode/difficulty/squad/map, and select whether the
    recorded strategy is expected to win or lose.
-4. Keep **Smart lobby navigation** enabled to use the built-in screen templates.
-5. Record the map-specific `Align`, `Match`, and, if needed, `LossRecovery` phases.
-6. Capture distinct victory and defeat images in the Vision tab.
-7. Save the profile and press `F8`.
+4. Record the map-specific `Align`, `Match`, and, if needed, `LossRecovery` phases.
+5. Capture distinct victory and defeat images in the Vision tab.
+6. Save the profile and press `F8`. Lobby setup and VIP navigation are automatic.
 
 The built-in images are starting points for the supplied 1920x1080 Roblox
 screenshots. Use the Vision tab to replace any template that no longer matches

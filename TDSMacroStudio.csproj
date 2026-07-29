@@ -9,7 +9,7 @@
     <RootNamespace>TDSMacroStudio</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
     <Authors>TDS Macro Studio contributors</Authors>
     <Description>State-aware macro recorder and vision workflow runner for Tower Defense Simulator.</Description>
     <PublishSingleFile>true</PublishSingleFile>

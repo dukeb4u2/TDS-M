@@ -24,8 +24,6 @@ public sealed class MainForm : Form
     private readonly ComboBox _mapPicker = new();
     private readonly ComboBox _strategyOutcome = new();
     private readonly Label _mapInfo = new();
-    private readonly CheckBox _smartLobby = new();
-    private readonly CheckBox _vipOverride = new();
     private readonly CheckBox _glassModifier = new();
     private readonly CheckBox _committedModifier = new();
     private readonly CheckBox _limitationModifier = new();
@@ -49,7 +47,19 @@ public sealed class MainForm : Form
     private readonly Button _stopButton = new();
     private readonly Button _playPhaseButton = new();
     private readonly Button _runButton = new();
+    private readonly Button _pauseButton = new();
+    private readonly Button _miniModeButton = new();
+    private readonly Panel _miniPanel = new();
+    private readonly Button _miniRecordButton = new();
+    private readonly Button _miniRunButton = new();
+    private readonly Button _miniPauseButton = new();
+    private readonly Button _miniStopButton = new();
     private readonly System.Windows.Forms.Timer _statusTimer = new();
+    private Control[] _fullModeControls = [];
+    private bool _miniMode;
+    private Size _normalClientSize;
+    private Size _normalMinimumSize;
+    private FormBorderStyle _normalBorderStyle;
 
     private MacroProfile CurrentProfile => (MacroProfile)_profilePicker.SelectedItem!;
     private MacroPhase CurrentPhase => (MacroPhase)_phasePicker.SelectedItem!;
@@ -66,6 +76,7 @@ public sealed class MainForm : Form
         KeyPreview = true;
 
         BuildUi();
+        _fullModeControls = Controls.Cast<Control>().ToArray();
         _tdsDetector = new TdsGameDetector(_vision, _store, _builtIns);
         _engine = new MacroEngine(_vision, _store, _builtIns, _tdsDetector, Log);
         _recorder = new InputRecorder();
@@ -78,6 +89,7 @@ public sealed class MainForm : Form
         _recorder.StopHotkeyPressed += () => SafeBegin(StopEverything);
         _recorder.RunHotkeyPressed += () => SafeBegin(RunWorkflow);
         _recorder.PanicHotkeyPressed += () => SafeBegin(Panic);
+        BuildMiniToolbar();
 
         LoadProfiles();
         _statusTimer.Interval = 2_000;
@@ -187,10 +199,6 @@ public sealed class MainForm : Form
         _strategyOutcome.DropDownStyle = ComboBoxStyle.DropDownList;
         _strategyOutcome.SelectedIndexChanged += (_, _) => RefreshModifierState();
         AddControl(panel, _strategyOutcome, ref y);
-        _smartLobby.Text = "Use screenshot-guided lobby";
-        AddCheck(panel, _smartLobby, ref y);
-        _vipOverride.Text = "Use VIP map override";
-        AddCheck(panel, _vipOverride, ref y);
 
         AddLabel(panel, "Win-only modifiers", ref y);
         _glassModifier.Text = "Glass (+10%)";
@@ -262,7 +270,8 @@ public sealed class MainForm : Form
         toolbar.Controls.Add(new Label { Text = "Phase", AutoSize = true, Margin = new Padding(2, 8, 4, 0) });
         _phasePicker.Width = 125;
         _phasePicker.DropDownStyle = ComboBoxStyle.DropDownList;
-        _phasePicker.Items.AddRange(Enum.GetValues<MacroPhase>().Cast<object>().ToArray());
+        _phasePicker.Items.AddRange(
+            [MacroPhase.Align, MacroPhase.Match, MacroPhase.LossRecovery]);
         _phasePicker.SelectedIndex = 0;
         _phasePicker.SelectedIndexChanged += (_, _) => RefreshActions();
         toolbar.Controls.Add(_phasePicker);
@@ -357,10 +366,12 @@ public sealed class MainForm : Form
         right.Padding = new Padding(10);
         var runBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(0, 6, 0, 0) };
         ConfigureButton(_runButton, "▶ RUN WORKFLOW (F8)", (_, _) => RunWorkflow(), 175, Color.FromArgb(32, 135, 96));
+        ConfigureButton(_pauseButton, "⏸ PAUSE", (_, _) => TogglePause(), 92, Color.FromArgb(151, 102, 35));
+        ConfigureButton(_miniModeButton, "MINI MODE", (_, _) => EnterMiniMode(), 88, Color.FromArgb(70, 79, 98));
         var panic = MakeButton("PANIC (F9)", (_, _) => Panic(), 105, false, Color.FromArgb(177, 53, 74));
         _runStatus.AutoSize = true;
         _runStatus.Margin = new Padding(15, 9, 0, 0);
-        runBar.Controls.AddRange([_runButton, panic, _runStatus]);
+        runBar.Controls.AddRange([_runButton, _pauseButton, _miniModeButton, panic, _runStatus]);
         right.Controls.Add(runBar);
         var logTitle = new Label { Text = "RUN LOG", Dock = DockStyle.Top, Height = 27, Font = new Font(Font, FontStyle.Bold) };
         right.Controls.Add(logTitle);
@@ -398,15 +409,13 @@ public sealed class MainForm : Form
             1. Open Roblox and join Tower Defense Simulator.
             2. Choose Hardcore, Survival, or Special Modes, then the difficulty/mode,
                squad size, map, strategy result, and any unlocked win modifiers.
-            3. Keep “screenshot-guided lobby” enabled. The app recognizes and clicks
-               the Play, mode, difficulty, squad, VIP-map, modifier, and Ready screens.
-            4. For Hardcore/Survival, record MapRoute from the selection-world spawn
-               toward the VIP computer. It stops automatically when the E prompt appears.
-            5. Record Align for the actual map-spawn movement and camera setup.
-            6. Record Match for tower placement, upgrades, abilities, and selling.
-            7. Record LossRecovery for the button(s) that restart the same match.
-            8. Capture distinct WIN and LOSS screen images and assign them.
-            9. Save, then press F8. F9 always cancels and releases held keys.
+            3. Lobby automation is built in. The app clicks Play, mode, difficulty,
+               squad, navigates to the VIP computer, selects the map/modifiers, and readies.
+            4. Record Align for the actual map-spawn movement and camera setup.
+            5. Record Match for tower placement, upgrades, abilities, and selling.
+            6. Record LossRecovery for the button(s) that restart the same match.
+            7. Capture distinct WIN and LOSS screen images and assign them.
+            8. Save, then press F8. F9 always cancels and releases held keys.
 
             RANDOM SPAWNS
 
@@ -416,13 +425,17 @@ public sealed class MainForm : Form
             must become reliably visible at that checkpoint; otherwise no pixel-only recorder can promise
             exact positioning.
 
-            MAP ROUTE
+            AUTOMATIC LOBBY
 
-            The supplied E-prompt screenshot is built in. Record movement from the Hardcore/Survival
-            selection-world spawn toward the VIP computer under MapRoute. During playback the route is
-            interrupted as soon as “E / Override Map” is recognized, preventing an overshoot. The app
-            then presses E, filters by map difficulty, recognizes the selected map icon, optionally votes
-            for Glass/Committed/Limitation on win strategies, and clicks Ready.
+            Lobby and MapRoute are not recording phases. The app uses the built-in computer landmark and
+            E-prompt images to move toward the VIP override, then presses E, filters by map difficulty,
+            recognizes the selected map icon, optionally votes for Glass/Committed/Limitation on winning
+            strategies, and clicks Ready. Keep the default selection-world camera direction.
+
+            MINI MODE
+
+            Mini Mode turns the app into a small always-on-top toolbar with Record, Run, Pause/Resume,
+            Stop, and Expand. Pausing releases held movement keys and freezes playback timers.
 
             RECORDING
 
@@ -474,8 +487,6 @@ public sealed class MainForm : Form
         _specialMode.SelectedItem = _specialMode.Items.Contains(profile.SpecialMode) ? profile.SpecialMode : "Badlands II";
         _squadSize.SelectedItem = _squadSize.Items.Contains(profile.SquadSize) ? profile.SquadSize : "Solo";
         _strategyOutcome.SelectedItem = _strategyOutcome.Items.Contains(profile.StrategyOutcome) ? profile.StrategyOutcome : "Win";
-        _smartLobby.Checked = profile.UseSmartLobby;
-        _vipOverride.Checked = profile.UseVipOverride;
         _glassModifier.Checked = profile.UseGlassModifier;
         _committedModifier.Checked = profile.UseCommittedModifier;
         _limitationModifier.Checked = profile.UseLimitationModifier;
@@ -503,8 +514,8 @@ public sealed class MainForm : Form
         profile.SpecialMode = _specialMode.Text;
         profile.SquadSize = _squadSize.Text;
         profile.StrategyOutcome = _strategyOutcome.Text;
-        profile.UseSmartLobby = _smartLobby.Checked;
-        profile.UseVipOverride = _vipOverride.Checked;
+        profile.UseSmartLobby = true;
+        profile.UseVipOverride = true;
         profile.UseGlassModifier = _glassModifier.Checked;
         profile.UseCommittedModifier = _committedModifier.Checked;
         profile.UseLimitationModifier = _limitationModifier.Checked;
@@ -548,7 +559,6 @@ public sealed class MainForm : Form
         _difficulty.Enabled = survival;
         _specialMode.Enabled = special;
         _mapPicker.Enabled = !special;
-        _vipOverride.Enabled = !special;
         if (hardcore && _squadSize.Text == "Quad") _squadSize.SelectedItem = "Solo";
 
         if (special)
@@ -655,14 +665,12 @@ public sealed class MainForm : Form
             if (choice == DialogResult.Yes) actions.Clear();
         }
         lock (_recordingBuffer) _recordingBuffer.Clear();
-        WindowState = FormWindowState.Minimized;
-        NativeMethods.FocusRoblox();
+        PrepareAutomationWindow();
         await Task.Delay(500);
         var detection = _tdsDetector.Detect(allowRecentValidation: false);
         if (!detection.IsTds)
         {
-            WindowState = FormWindowState.Normal;
-            Activate();
+            RestoreApplicationWindow();
             ShowError("Roblox is open, but Tower Defense Simulator was not recognized. " +
                       "Show the TDS game window—not the Roblox home screen—and try again.");
             return;
@@ -679,8 +687,7 @@ public sealed class MainForm : Form
         List<MacroAction> captured;
         lock (_recordingBuffer) captured = _recordingBuffer.ToList();
         CurrentProfile.Phases[CurrentPhase].AddRange(captured);
-        WindowState = FormWindowState.Normal;
-        Activate();
+        RestoreApplicationWindow();
         RefreshActions();
         Log($"Stopped recording {CurrentPhase}: {captured.Count} event(s) captured.");
         UpdateButtons();
@@ -697,7 +704,7 @@ public sealed class MainForm : Form
         if (_recorder.IsRecording || _engine.IsRunning) return;
         PullProfile();
         _runCancellation = new CancellationTokenSource();
-        WindowState = FormWindowState.Minimized;
+        if (!_miniMode) WindowState = FormWindowState.Minimized;
         UpdateButtons();
         try
         {
@@ -711,8 +718,7 @@ public sealed class MainForm : Form
             InputPlayer.ReleaseSafetyKeys();
             _runCancellation.Dispose();
             _runCancellation = null;
-            WindowState = FormWindowState.Normal;
-            Activate();
+            RestoreApplicationWindow();
             UpdateButtons();
         }
     }
@@ -723,7 +729,7 @@ public sealed class MainForm : Form
         PullProfile();
         _store.Save(CurrentProfile);
         _runCancellation = new CancellationTokenSource();
-        WindowState = FormWindowState.Minimized;
+        if (!_miniMode) WindowState = FormWindowState.Minimized;
         UpdateButtons();
         try
         {
@@ -738,8 +744,7 @@ public sealed class MainForm : Form
         {
             _runCancellation.Dispose();
             _runCancellation = null;
-            WindowState = FormWindowState.Normal;
-            Activate();
+            RestoreApplicationWindow();
             UpdateButtons();
         }
     }
@@ -749,8 +754,7 @@ public sealed class MainForm : Form
         _recorder.Stop();
         _runCancellation?.Cancel();
         InputPlayer.ReleaseSafetyKeys();
-        WindowState = FormWindowState.Normal;
-        Activate();
+        RestoreApplicationWindow();
         Log("PANIC STOP: playback cancelled and movement/mouse buttons released.");
         UpdateButtons();
     }
@@ -765,21 +769,18 @@ public sealed class MainForm : Form
             ShowError("Open Tower Defense Simulator and show the screen you want to capture first.");
             return;
         }
-        WindowState = FormWindowState.Minimized;
-        NativeMethods.FocusRoblox();
+        PrepareAutomationWindow();
         await Task.Delay(650);
         var detection = _tdsDetector.Detect(allowRecentValidation: false);
         if (!detection.IsTds)
         {
-            WindowState = FormWindowState.Normal;
-            Activate();
+            RestoreApplicationWindow();
             ShowError("Roblox is open, but the visible window was not recognized as Tower Defense Simulator.");
             return;
         }
         var client = detection.ClientBounds;
         var capture = CaptureOverlay.Pick(this);
-        WindowState = FormWindowState.Normal;
-        Activate();
+        RestoreApplicationWindow();
         if (capture is null) return;
         using (capture.Bitmap)
         {
@@ -799,8 +800,7 @@ public sealed class MainForm : Form
     private async Task TestTemplate()
     {
         if (_templateList.SelectedItem is not VisionTemplate template) return;
-        WindowState = FormWindowState.Minimized;
-        NativeMethods.FocusRoblox();
+        PrepareAutomationWindow();
         await Task.Delay(400);
         try
         {
@@ -816,8 +816,7 @@ public sealed class MainForm : Form
         catch (Exception ex) { ShowError(ex.Message); }
         finally
         {
-            WindowState = FormWindowState.Normal;
-            Activate();
+            RestoreApplicationWindow();
         }
     }
 
@@ -899,6 +898,105 @@ public sealed class MainForm : Form
         RefreshActions();
     }
 
+    private void BuildMiniToolbar()
+    {
+        _miniPanel.Dock = DockStyle.Fill;
+        _miniPanel.BackColor = Color.FromArgb(20, 23, 30);
+        _miniPanel.Padding = new Padding(5);
+        _miniPanel.Visible = false;
+
+        var bar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            Padding = new Padding(1)
+        };
+        ConfigureButton(_miniRecordButton, "● REC", (_, _) => StartRecording(), 64,
+            Color.FromArgb(177, 53, 74));
+        ConfigureButton(_miniRunButton, "▶ RUN", (_, _) => RunWorkflow(), 64,
+            Color.FromArgb(32, 135, 96));
+        ConfigureButton(_miniPauseButton, "PAUSE", (_, _) => TogglePause(), 58,
+            Color.FromArgb(151, 102, 35));
+        ConfigureButton(_miniStopButton, "■ STOP", (_, _) => StopEverything(), 66,
+            Color.FromArgb(90, 99, 119));
+        var expand = MakeButton("EXPAND", (_, _) => ExitMiniMode(), 72, false,
+            Color.FromArgb(57, 104, 153));
+        foreach (var button in new[] { _miniRecordButton, _miniRunButton, _miniPauseButton,
+                     _miniStopButton, expand })
+        {
+            button.Height = 31;
+            button.Margin = new Padding(2, 1, 2, 1);
+        }
+        bar.Controls.AddRange([_miniRecordButton, _miniRunButton, _miniPauseButton,
+            _miniStopButton, expand]);
+        _miniPanel.Controls.Add(bar);
+        Controls.Add(_miniPanel);
+        _miniPanel.BringToFront();
+    }
+
+    private void EnterMiniMode()
+    {
+        if (_miniMode) return;
+        _miniMode = true;
+        _normalClientSize = ClientSize;
+        _normalMinimumSize = MinimumSize;
+        _normalBorderStyle = FormBorderStyle;
+        foreach (var control in _fullModeControls) control.Visible = false;
+        _miniPanel.Visible = true;
+        _miniPanel.BringToFront();
+        MinimumSize = Size.Empty;
+        WindowState = FormWindowState.Normal;
+        FormBorderStyle = FormBorderStyle.FixedToolWindow;
+        MaximizeBox = false;
+        Text = $"TDS Mini — recording phase: {CurrentPhase}";
+        ClientSize = new Size(360, 45);
+        TopMost = true;
+        UpdateButtons();
+    }
+
+    internal void StartInMiniMode() => EnterMiniMode();
+
+    private void ExitMiniMode()
+    {
+        if (!_miniMode) return;
+        _miniMode = false;
+        _miniPanel.Visible = false;
+        FormBorderStyle = _normalBorderStyle;
+        MaximizeBox = true;
+        MinimumSize = _normalMinimumSize;
+        ClientSize = _normalClientSize;
+        Text = "TDS Macro Studio";
+        foreach (var control in _fullModeControls) control.Visible = true;
+        TopMost = _alwaysOnTop.Checked;
+        UpdateButtons();
+    }
+
+    private void TogglePause()
+    {
+        if (!_engine.IsRunning) return;
+        if (_engine.IsPaused) NativeMethods.FocusRoblox();
+        _engine.TogglePause();
+        UpdateButtons();
+    }
+
+    private void PrepareAutomationWindow()
+    {
+        if (!_miniMode) WindowState = FormWindowState.Minimized;
+        NativeMethods.FocusRoblox();
+    }
+
+    private void RestoreApplicationWindow()
+    {
+        WindowState = FormWindowState.Normal;
+        if (_miniMode)
+        {
+            TopMost = true;
+            return;
+        }
+        Activate();
+    }
+
     private void UpdateRobloxStatus()
     {
         var detection = _tdsDetector.Detect();
@@ -914,6 +1012,7 @@ public sealed class MainForm : Form
             : Color.FromArgb(235, 119, 119);
         _robloxStatus.Left = _robloxStatus.Parent?.ClientSize.Width - _robloxStatus.Width - 20 ?? 0;
         _runStatus.Text = _recorder.IsRecording ? "RECORDING" :
+            _engine.IsPaused ? $"PAUSED: {_engine.CurrentPhase}" :
             _engine.IsRunning ? $"RUNNING: {_engine.CurrentPhase}" : "Ready";
         _runStatus.ForeColor = _recorder.IsRecording || _engine.IsRunning ? Color.FromArgb(255, 196, 92) : Color.LightGray;
     }
@@ -925,6 +1024,13 @@ public sealed class MainForm : Form
         _playPhaseButton.Enabled = !busy;
         _runButton.Enabled = !busy;
         _stopButton.Enabled = busy;
+        _pauseButton.Enabled = busy && !_recorder.IsRecording;
+        _pauseButton.Text = _engine.IsPaused ? "▶ RESUME" : "⏸ PAUSE";
+        _miniRecordButton.Enabled = !busy;
+        _miniRunButton.Enabled = !busy;
+        _miniPauseButton.Enabled = busy && !_recorder.IsRecording;
+        _miniPauseButton.Text = _engine.IsPaused ? "PLAY" : "PAUSE";
+        _miniStopButton.Enabled = busy;
         UpdateRobloxStatus();
     }
 
