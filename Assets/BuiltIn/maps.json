@@ -1,0 +1,426 @@
+﻿{
+    "GeneratedUtc":  "2026-07-29T01:29:40.1197789Z",
+    "Source":  "https://tds.fandom.com/wiki/Maps",
+    "ReferenceClientWidth":  1920,
+    "ReferenceClientHeight":  1057,
+    "RegularMaps":  [
+                        {
+                            "Name":  "Abandoned City",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "AbandonedCityIconV2.png",
+                            "Asset":  "maps/abandoned_city.png"
+                        },
+                        {
+                            "Name":  "Abyssal Trench",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "AbyssalTrenches.png",
+                            "Asset":  "maps/abyssal_trench.png"
+                        },
+                        {
+                            "Name":  "Autumn Falling",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "AutumnFallingIcon.png",
+                            "Asset":  "maps/autumn_falling.png"
+                        },
+                        {
+                            "Name":  "Black Spot Exchange",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "BlackSpotExchangeIcon.png",
+                            "Asset":  "maps/black_spot_exchange.png"
+                        },
+                        {
+                            "Name":  "Candy Valley",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "CV logo.png",
+                            "Asset":  "maps/candy_valley.png"
+                        },
+                        {
+                            "Name":  "Cataclysm",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "Cataclysm new.png",
+                            "Asset":  "maps/cataclysm.png"
+                        },
+                        {
+                            "Name":  "Chess Board",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "CB logo.png",
+                            "Asset":  "maps/chess_board.png"
+                        },
+                        {
+                            "Name":  "Construction Crazy",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "ConstructionCrazy.png",
+                            "Asset":  "maps/construction_crazy.png"
+                        },
+                        {
+                            "Name":  "Coral Deep",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "CoralReefIcon.png",
+                            "Asset":  "maps/coral_deep.png"
+                        },
+                        {
+                            "Name":  "Crossroads",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "Crossroad Revamped.png",
+                            "Asset":  "maps/crossroads.png"
+                        },
+                        {
+                            "Name":  "Crystal Cave",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "NewCrystalCaveIcon.png",
+                            "Asset":  "maps/crystal_cave.png"
+                        },
+                        {
+                            "Name":  "Cyber City",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "CyberCityIconV5.png",
+                            "Asset":  "maps/cyber_city.png"
+                        },
+                        {
+                            "Name":  "Dead Ahead",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "DeadAheadIconV3.png",
+                            "Asset":  "maps/dead_ahead.png"
+                        },
+                        {
+                            "Name":  "Deserted Village",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "DesertedVillageIcon.png",
+                            "Asset":  "maps/deserted_village.png"
+                        },
+                        {
+                            "Name":  "Dusty Bridges",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "DustyBridgesIconSep25.png",
+                            "Asset":  "maps/dusty_bridges.png"
+                        },
+                        {
+                            "Name":  "Farm Lands",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "FarmLandsIcon.png",
+                            "Asset":  "maps/farm_lands.png"
+                        },
+                        {
+                            "Name":  "Forest Camp",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "Forest Camp Remake.png",
+                            "Asset":  "maps/forest_camp.png"
+                        },
+                        {
+                            "Name":  "Forgetten Docks",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "ForgettenDocksIcon.png",
+                            "Asset":  "maps/forgetten_docks.png"
+                        },
+                        {
+                            "Name":  "Four Seasons",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "FourSeasonsIconV4.png",
+                            "Asset":  "maps/four_seasons.png"
+                        },
+                        {
+                            "Name":  "Fungi Island",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "FungiIslandIcon.png",
+                            "Asset":  "maps/fungi_island.png"
+                        },
+                        {
+                            "Name":  "Gilded Path",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "GildedPathIconV2.png",
+                            "Asset":  "maps/gilded_path.png"
+                        },
+                        {
+                            "Name":  "Grass Isle",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "Grass Isle Remade.png",
+                            "Asset":  "maps/grass_isle.png"
+                        },
+                        {
+                            "Name":  "Harbor",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "HarborIcon.png",
+                            "Asset":  "maps/harbor.png"
+                        },
+                        {
+                            "Name":  "Hot Spot",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "HotSpot.png",
+                            "Asset":  "maps/hot_spot.png"
+                        },
+                        {
+                            "Name":  "Iceville",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Icevile Remake.png",
+                            "Asset":  "maps/iceville.png"
+                        },
+                        {
+                            "Name":  "Infernal Abyss",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "InfernalAbyssIcon.png",
+                            "Asset":  "maps/infernal_abyss.png"
+                        },
+                        {
+                            "Name":  "Lay By",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "NewLayByIcon.png",
+                            "Asset":  "maps/lay_by.png"
+                        },
+                        {
+                            "Name":  "Lighthaos",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "LighthaosIcon.png",
+                            "Asset":  "maps/lighthaos.png"
+                        },
+                        {
+                            "Name":  "Marshlands",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "MarshlandsIcon.png",
+                            "Asset":  "maps/marshlands.png"
+                        },
+                        {
+                            "Name":  "Mason Arch",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "MasonArchIcon.png",
+                            "Asset":  "maps/mason_arch.png"
+                        },
+                        {
+                            "Name":  "Medieval Times",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "MedievalTimesIconV4.png",
+                            "Asset":  "maps/medieval_times.png"
+                        },
+                        {
+                            "Name":  "Meltdown",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Meltdown.png",
+                            "Asset":  "maps/meltdown.png"
+                        },
+                        {
+                            "Name":  "Midnight Issue",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "MidnightIssueIcon.png",
+                            "Asset":  "maps/midnight_issue.png"
+                        },
+                        {
+                            "Name":  "Moon Base",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "MoonBase0.png",
+                            "Asset":  "maps/moon_base.png"
+                        },
+                        {
+                            "Name":  "Nether",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Nether0.png",
+                            "Asset":  "maps/nether.png"
+                        },
+                        {
+                            "Name":  "Necropolis",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "NecropolisIcon.png",
+                            "Asset":  "maps/necropolis.png"
+                        },
+                        {
+                            "Name":  "Night Station",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "NightStation2.png",
+                            "Asset":  "maps/night_station.png"
+                        },
+                        {
+                            "Name":  "Northern Lights",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "NorthernLightsIcon.png",
+                            "Asset":  "maps/northern_lights.png"
+                        },
+                        {
+                            "Name":  "Pier Pressure",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "PierPressureIcon.png",
+                            "Asset":  "maps/pier_pressure.png"
+                        },
+                        {
+                            "Name":  "Portland",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "PortlandIconV3.png",
+                            "Asset":  "maps/portland.png"
+                        },
+                        {
+                            "Name":  "Retro Crossroads",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "RetroCrossroadsIcon.png",
+                            "Asset":  "maps/retro_crossroads.png"
+                        },
+                        {
+                            "Name":  "Retro Lighthouse",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "RetroLighthouseIcon.png",
+                            "Asset":  "maps/retro_lighthouse.png"
+                        },
+                        {
+                            "Name":  "Retro Rocket Arena",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "RetroRocketArenaIcon.png",
+                            "Asset":  "maps/retro_rocket_arena.png"
+                        },
+                        {
+                            "Name":  "Retro Stained Temple",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "RetroStainedTempleIcon.png",
+                            "Asset":  "maps/retro_stained_temple.png"
+                        },
+                        {
+                            "Name":  "Retro The Heights",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "RetroTheHeightsIcon.png",
+                            "Asset":  "maps/retro_the_heights.png"
+                        },
+                        {
+                            "Name":  "Retro Zone",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "RetroZoneIconV2.png",
+                            "Asset":  "maps/retro_zone.png"
+                        },
+                        {
+                            "Name":  "Rocket Arena",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "RA logo.png",
+                            "Asset":  "maps/rocket_arena.png"
+                        },
+                        {
+                            "Name":  "Ruby Escort",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "RubyEscortIcon.png",
+                            "Asset":  "maps/ruby_escort.png"
+                        },
+                        {
+                            "Name":  "Sacred Mountains",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "Sacred Mountains Icon.png",
+                            "Asset":  "maps/sacred_mountains.png"
+                        },
+                        {
+                            "Name":  "Simplicity",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "SimplicityRemasterIcon.png",
+                            "Asset":  "maps/simplicity.png"
+                        },
+                        {
+                            "Name":  "Sky Islands",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "SkyIslandsIconV3.png",
+                            "Asset":  "maps/sky_islands.png"
+                        },
+                        {
+                            "Name":  "Space City",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "SC revamp.png",
+                            "Asset":  "maps/space_city.png"
+                        },
+                        {
+                            "Name":  "Spring Fever",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "SpringFeverIconV2.png",
+                            "Asset":  "maps/spring_fever.png"
+                        },
+                        {
+                            "Name":  "Stained Temple",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "StainedTempleIcon.png",
+                            "Asset":  "maps/stained_temple.png"
+                        },
+                        {
+                            "Name":  "Sugar Rush (Map)",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "SugarRushIcon.png",
+                            "Asset":  "maps/sugar_rush_map.png"
+                        },
+                        {
+                            "Name":  "Summer Castle",
+                            "Difficulty":  "VeryEasy",
+                            "WikiIcon":  "SummerCastleIcon.png",
+                            "Asset":  "maps/summer_castle.png"
+                        },
+                        {
+                            "Name":  "The Heights",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "NewTheHeightsIcon.png",
+                            "Asset":  "maps/the_heights.png"
+                        },
+                        {
+                            "Name":  "Toyboard",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "Toyboard2026Icon.png",
+                            "Asset":  "maps/toyboard.png"
+                        },
+                        {
+                            "Name":  "Tropical Industries",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Industries.png",
+                            "Asset":  "maps/tropical_industries.png"
+                        },
+                        {
+                            "Name":  "Tropical Isles",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "Tropicalllislewlsal.png",
+                            "Asset":  "maps/tropical_isles.png"
+                        },
+                        {
+                            "Name":  "U-Turn",
+                            "Difficulty":  "Easy",
+                            "WikiIcon":  "UTurnIcon.png",
+                            "Asset":  "maps/u_turn.png"
+                        },
+                        {
+                            "Name":  "Winter Abyss",
+                            "Difficulty":  "Hard",
+                            "WikiIcon":  "WinterAbyss2025Icon.png",
+                            "Asset":  "maps/winter_abyss.png"
+                        },
+                        {
+                            "Name":  "Winter Bridges",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Winter Bridge Remake.png",
+                            "Asset":  "maps/winter_bridges.png"
+                        },
+                        {
+                            "Name":  "Winter Stronghold",
+                            "Difficulty":  "Insane",
+                            "WikiIcon":  "Winter Stronghold new.png",
+                            "Asset":  "maps/winter_stronghold.png"
+                        },
+                        {
+                            "Name":  "Wrecked Battlefield",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "Wrecked Battlefield Remade.png",
+                            "Asset":  "maps/wrecked_battlefield.png"
+                        },
+                        {
+                            "Name":  "Wrecked Battlefield II",
+                            "Difficulty":  "Normal",
+                            "WikiIcon":  "WreckedBattlefieldIIIcon.png",
+                            "Asset":  "maps/wrecked_battlefield_ii.png"
+                        }
+                    ],
+    "HardcoreMaps":  [
+                         {
+                             "Name":  "Outskirts Commune",
+                             "Difficulty":  "Normal",
+                             "Asset":  "ui/hardcore_outskirts_commune.png"
+                         },
+                         {
+                             "Name":  "Unknown Garden",
+                             "Difficulty":  "Normal",
+                             "Asset":  "ui/hardcore_unknown_garden.png"
+                         },
+                         {
+                             "Name":  "Wrecked Battlefield",
+                             "Difficulty":  "Normal",
+                             "Asset":  "ui/hardcore_wrecked_battlefield.png"
+                         },
+                         {
+                             "Name":  "Wretched Front",
+                             "Difficulty":  "Easy",
+                             "Asset":  "ui/hardcore_wretched_front.png"
+                         }
+                     ]
+}

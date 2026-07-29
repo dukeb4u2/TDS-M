@@ -1,0 +1,24 @@
+# Visual Studio and .NET build output
+.vs/
+bin/
+obj/
+artifacts/
+publish/
+
+# User-specific Visual Studio files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test and runtime output
+TestResults/
+*.trx
+*.log
+selftest.out
+selftest.err
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store

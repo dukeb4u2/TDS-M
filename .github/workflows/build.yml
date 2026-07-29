@@ -1,0 +1,31 @@
+name: Windows build
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore TDSMacroStudio.sln
+
+      - name: Build
+        run: dotnet build TDSMacroStudio.sln --configuration Release --no-restore
+
+      - name: Run self-tests
+        run: dotnet .\bin\Release\net8.0-windows\win-x64\TDSMacroStudio.dll --self-test
+
+      - name: Publish standalone Windows app
+        run: dotnet publish TDSMacroStudio.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore
