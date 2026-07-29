@@ -28,14 +28,13 @@ public sealed class VisionService : IDisposable
         var target = GetTemplate(path);
         if (target is null)
             return new VisionMatch(false, 0, Point.Empty, Rectangle.Empty);
-        target = ScaleForClient(path, target, template, client);
-        if (target.Width > source.Width || target.Height > source.Height)
+        var matched = MatchAtClientScale(path, source, target, template, client);
+        if (matched.Target.Width > source.Width || matched.Target.Height > source.Height)
             return new VisionMatch(false, 0, Point.Empty, Rectangle.Empty);
 
-        var (score, location) = Match(source, target);
-        var bounds = new Rectangle(searchClient.Left + location.X, searchClient.Top + location.Y,
-            target.Width, target.Height);
-        return new VisionMatch(score >= template.Confidence, score,
+        var bounds = new Rectangle(searchClient.Left + matched.Location.X,
+            searchClient.Top + matched.Location.Y, matched.Target.Width, matched.Target.Height);
+        return new VisionMatch(matched.Score >= template.Confidence, matched.Score,
             new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2), bounds);
     }
 
@@ -45,6 +44,24 @@ public sealed class VisionService : IDisposable
         var (score, location) = Match(ToGray(sourceBitmap), target);
         var bounds = new Rectangle(location, new Size(target.Width, target.Height));
         return new VisionMatch(score >= confidence, score,
+            new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2), bounds);
+    }
+
+    internal VisionMatch FindInClientBitmapForTest(Bitmap clientBitmap, VisionTemplate template,
+        string templatePath)
+    {
+        var client = new Rectangle(Point.Empty, clientBitmap.Size);
+        var search = GetSearchRectangle(client, template);
+        using var searchBitmap = clientBitmap.Clone(search, PixelFormat.Format24bppRgb);
+        var source = ToGray(searchBitmap);
+        var target = GetTemplate(templatePath);
+        if (target is null)
+            return new VisionMatch(false, 0, Point.Empty, Rectangle.Empty);
+
+        var matched = MatchAtClientScale(templatePath, source, target, template, client);
+        var bounds = new Rectangle(search.Left + matched.Location.X, search.Top + matched.Location.Y,
+            matched.Target.Width, matched.Target.Height);
+        return new VisionMatch(matched.Score >= template.Confidence, matched.Score,
             new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2), bounds);
     }
 
@@ -91,6 +108,12 @@ public sealed class VisionService : IDisposable
         var width = Math.Max(4, (int)Math.Round(original.Width * scale));
         var height = Math.Max(4, (int)Math.Round(original.Height * scale));
         if (width == original.Width && height == original.Height) return original;
+        return ResizeCached(path, original, width, height);
+    }
+
+    private GrayImage ResizeCached(string path, GrayImage original, int width, int height)
+    {
+        if (width == original.Width && height == original.Height) return original;
         var key = $"{path}|{width}x{height}";
         lock (_gate)
         {
@@ -99,6 +122,39 @@ public sealed class VisionService : IDisposable
             _scaledCache[key] = resized;
             return resized;
         }
+    }
+
+    private (double Score, Point Location, GrayImage Target) MatchAtClientScale(
+        string path, GrayImage source, GrayImage original, VisionTemplate template, Rectangle client)
+    {
+        var expected = ScaleForClient(path, original, template, client);
+        var bestScore = 0d;
+        var bestLocation = Point.Empty;
+        var bestTarget = expected;
+
+        // Nearest scale first for normal performance. Nearby variants make the
+        // built-in screenshots tolerate small Roblox/Windows UI-scale drift.
+        double[] factors = [1, .96, 1.04, .91, 1.09];
+        var testedSizes = new HashSet<(int Width, int Height)>();
+        foreach (var factor in factors)
+        {
+            var width = Math.Max(4, (int)Math.Round(expected.Width * factor));
+            var height = Math.Max(4, (int)Math.Round(expected.Height * factor));
+            if (!testedSizes.Add((width, height)) || width > source.Width || height > source.Height)
+                continue;
+
+            var candidate = factor == 1
+                ? expected
+                : ResizeCached(path, original, width, height);
+            var (score, location) = Match(source, candidate);
+            if (score <= bestScore) continue;
+            bestScore = score;
+            bestLocation = location;
+            bestTarget = candidate;
+            if (score >= Math.Max(.97, template.Confidence + .12)) break;
+        }
+
+        return (bestScore, bestLocation, bestTarget);
     }
 
     private static GrayImage Resize(GrayImage source, int width, int height)

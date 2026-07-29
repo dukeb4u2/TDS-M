@@ -88,6 +88,29 @@ public sealed class MacroEngine
         }
     }
 
+    public async Task NavigateToMapSelectionAsync(MacroProfile profile,
+        CancellationToken cancellation)
+    {
+        if (IsRunning) throw new InvalidOperationException("A macro is already running.");
+        IsRunning = true;
+        _pause.Resume();
+        CurrentPhase = MacroPhase.Lobby;
+        try
+        {
+            RequireRoblox(profile);
+            _log("Navigation test started. It will stop after the map-selection world is recognized.");
+            await _guidedLobby.RunToMapSelectionAsync(profile, cancellation);
+            _log("Navigation test complete.");
+        }
+        finally
+        {
+            _pause.Resume();
+            CurrentPhase = null;
+            IsRunning = false;
+            InputPlayer.ReleaseSafetyKeys();
+        }
+    }
+
     public async Task<TerminalState> RunPhaseAsync(MacroProfile profile, MacroPhase phase,
         bool watchTerminal, CancellationToken cancellation, VisionTemplate? stopWhenVisible = null)
     {

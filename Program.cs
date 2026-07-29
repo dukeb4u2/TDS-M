@@ -5,6 +5,28 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Contains("--tds-detect", StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.ExitCode = NavigationSmokeTest.Detect() ? 0 : 2;
+            return;
+        }
+        if (args.Contains("--navigate-map-selection", StringComparer.OrdinalIgnoreCase))
+        {
+            NavigationSmokeTest.NavigateToMapSelection(
+                GetOption(args, "--mode", "Survival"),
+                GetOption(args, "--difficulty", "Frost"),
+                GetOption(args, "--squad", "Solo"));
+            return;
+        }
+        var fixtureIndex = Array.FindIndex(args,
+            value => value.Equals("--vision-fixtures", StringComparison.OrdinalIgnoreCase));
+        if (fixtureIndex >= 0)
+        {
+            if (fixtureIndex + 1 >= args.Length)
+                throw new ArgumentException("--vision-fixtures requires a screenshot directory.");
+            VisionFixtureTest.Run(args[fixtureIndex + 1]);
+            return;
+        }
         if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
         {
             SelfTest.Run();
@@ -38,6 +60,13 @@ internal static class Program
             MessageBox.Show($"TDS Macro Studio could not start:\n\n{error.Message}\n\nDetails:\n{CrashReporter.LogPath}",
                 "TDS Macro Studio startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static string GetOption(string[] args, string name, string fallback)
+    {
+        var index = Array.FindIndex(args,
+            value => value.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
     }
 }
 

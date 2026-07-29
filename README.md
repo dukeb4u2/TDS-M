@@ -8,7 +8,7 @@ saved profiles, image recognition, guided lobby navigation, and win/loss recover
 > Simulator developers. Automation may be restricted by their rules; use it at
 > your own risk.
 
-## Current v0.3.0 features
+## Current v0.4.0 features
 
 - Saved macro profiles with only the strategy-specific `Align`, `Match`, and
   `LossRecovery` recordings
@@ -20,6 +20,10 @@ saved profiles, image recognition, guided lobby navigation, and win/loss recover
 - Image actions: wait until visible, find and click, and hold a movement key
   until a checkpoint is visible
 - Built-in recognition templates for the supplied TDS lobby screens
+- Resumable screen-state recognition for the main lobby, game mode, difficulty,
+  special mode, squad, map-selection, VIP prompt, and override popup screens
+- A dedicated **TEST → MAP SELECT** milestone run that stops immediately after
+  the map-selection world is visually confirmed
 - Guided solo flow for:
   - Hardcore, with Hardcore difficulty
   - Survival, with a selectable difficulty
@@ -58,7 +62,9 @@ not code-signed.
    recorded strategy is expected to win or lose.
 4. Record the map-specific `Align`, `Match`, and, if needed, `LossRecovery` phases.
 5. Capture distinct victory and defeat images in the Vision tab.
-6. Save the profile and press `F8`. Lobby setup and VIP navigation are automatic.
+6. Use **TEST → MAP SELECT** first. It selects the configured lobby choices and
+   stops when the map-selection world is recognized.
+7. Save the profile and press `F8`. Lobby setup and VIP navigation are automatic.
 
 The built-in images are starting points for the supplied 1920x1080 Roblox
 screenshots. Use the Vision tab to replace any template that no longer matches
@@ -126,6 +132,13 @@ python .\tools\DownloadMapIcons.py
 ```
 
 Generated files live under `Assets\BuiltIn` and are embedded in the executable.
+
+Validate the built-in templates and screen-state classifications against the
+supplied screenshots:
+
+```powershell
+dotnet run -c Release -- --vision-fixtures "$env:USERPROFILE\Pictures\Screenshots"
+```
 
 ## Data and privacy
 

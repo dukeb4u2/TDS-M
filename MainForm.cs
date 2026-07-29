@@ -47,6 +47,7 @@ public sealed class MainForm : Form
     private readonly Button _stopButton = new();
     private readonly Button _playPhaseButton = new();
     private readonly Button _runButton = new();
+    private readonly Button _mapSelectionTestButton = new();
     private readonly Button _pauseButton = new();
     private readonly Button _miniModeButton = new();
     private readonly Panel _miniPanel = new();
@@ -364,14 +365,23 @@ public sealed class MainForm : Form
 
         var right = split.Panel2;
         right.Padding = new Padding(10);
-        var runBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(0, 6, 0, 0) };
+        var runBar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 96,
+            Padding = new Padding(0, 6, 0, 0),
+            WrapContents = true
+        };
+        ConfigureButton(_mapSelectionTestButton, "TEST → MAP SELECT",
+            (_, _) => RunToMapSelection(), 178, Color.FromArgb(55, 111, 174));
         ConfigureButton(_runButton, "▶ RUN WORKFLOW (F8)", (_, _) => RunWorkflow(), 175, Color.FromArgb(32, 135, 96));
         ConfigureButton(_pauseButton, "⏸ PAUSE", (_, _) => TogglePause(), 92, Color.FromArgb(151, 102, 35));
         ConfigureButton(_miniModeButton, "MINI MODE", (_, _) => EnterMiniMode(), 88, Color.FromArgb(70, 79, 98));
         var panic = MakeButton("PANIC (F9)", (_, _) => Panic(), 105, false, Color.FromArgb(177, 53, 74));
         _runStatus.AutoSize = true;
         _runStatus.Margin = new Padding(15, 9, 0, 0);
-        runBar.Controls.AddRange([_runButton, _pauseButton, _miniModeButton, panic, _runStatus]);
+        runBar.Controls.AddRange(
+            [_mapSelectionTestButton, _runButton, _pauseButton, _miniModeButton, panic, _runStatus]);
         right.Controls.Add(runBar);
         var logTitle = new Label { Text = "RUN LOG", Dock = DockStyle.Top, Height = 27, Font = new Font(Font, FontStyle.Bold) };
         right.Controls.Add(logTitle);
@@ -723,6 +733,36 @@ public sealed class MainForm : Form
         }
     }
 
+    private async void RunToMapSelection()
+    {
+        if (_recorder.IsRecording || _engine.IsRunning) return;
+        PullProfile();
+        _store.Save(CurrentProfile);
+        _runCancellation = new CancellationTokenSource();
+        if (!_miniMode) WindowState = FormWindowState.Minimized;
+        UpdateButtons();
+        try
+        {
+            await _engine.NavigateToMapSelectionAsync(CurrentProfile, _runCancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Log("Map-selection navigation cancelled.");
+        }
+        catch (Exception ex)
+        {
+            Log("ERROR: " + ex.Message);
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            _runCancellation.Dispose();
+            _runCancellation = null;
+            RestoreApplicationWindow();
+            UpdateButtons();
+        }
+    }
+
     private async void RunWorkflow()
     {
         if (_recorder.IsRecording || _engine.IsRunning) return;
@@ -1022,6 +1062,7 @@ public sealed class MainForm : Form
         var busy = _recorder.IsRecording || _engine.IsRunning || _runCancellation is not null;
         _recordButton.Enabled = !busy;
         _playPhaseButton.Enabled = !busy;
+        _mapSelectionTestButton.Enabled = !busy;
         _runButton.Enabled = !busy;
         _stopButton.Enabled = busy;
         _pauseButton.Enabled = busy && !_recorder.IsRecording;

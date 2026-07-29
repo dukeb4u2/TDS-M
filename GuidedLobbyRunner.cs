@@ -5,6 +5,7 @@ public sealed class GuidedLobbyRunner
     private readonly VisionService _vision;
     private readonly ProfileStore _store;
     private readonly BuiltInAssetStore _assets;
+    private readonly TdsScreenRecognizer _screens;
     private readonly PauseController _pause;
     private readonly Action<string> _log;
 
@@ -14,6 +15,7 @@ public sealed class GuidedLobbyRunner
         _vision = vision;
         _store = store;
         _assets = assets;
+        _screens = new TdsScreenRecognizer(vision, store, assets);
         _pause = pause;
         _log = log;
     }
@@ -22,40 +24,19 @@ public sealed class GuidedLobbyRunner
 
     public async Task RunEntryAsync(MacroProfile profile, CancellationToken cancellation)
     {
-        _log($"Smart lobby: {profile.GameMode} | {DescribeMode(profile)} | {profile.SquadSize}");
-        await TryClickUiAsync(profile, "play", 4_000, cancellation);
-        await ClickUiAsync(profile, profile.GameMode.ToLowerInvariant() switch
-        {
-            "hardcore" => "mode_hardcore",
-            "special modes" => "mode_special",
-            _ => "mode_survival"
-        }, 30_000, cancellation);
+        await NavigateEntryScreensAsync(profile,
+            stopAtMapSelection: !profile.GameMode.Equals("Special Modes",
+                StringComparison.OrdinalIgnoreCase), cancellation);
+    }
 
-        if (profile.GameMode.Equals("Hardcore", StringComparison.OrdinalIgnoreCase))
-        {
-            await ClickUiAsync(profile, "difficulty_hardcore", 20_000, cancellation);
-            if (profile.SquadSize.Equals("Quad", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Hardcore supports Solo, Duo, or Trio—not Quad.");
-        }
-        else if (profile.GameMode.Equals("Special Modes", StringComparison.OrdinalIgnoreCase))
-        {
-            await ClickUiAsync(profile, profile.SpecialMode.ToLowerInvariant() switch
-            {
-                "polluted wasteland ii" => "special_polluted",
-                "pizza party" => "special_pizza",
-                _ => "special_badlands"
-            }, 20_000, cancellation);
-        }
-        else
-        {
-            await ClickUiAsync(profile, "difficulty_" + profile.Difficulty.ToLowerInvariant(),
-                20_000, cancellation);
-        }
+    public async Task RunToMapSelectionAsync(MacroProfile profile, CancellationToken cancellation)
+    {
+        if (profile.GameMode.Equals("Special Modes", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "Special Modes teleport directly into their fixed maps and do not have a map-selection world. " +
+                "Choose Survival or Hardcore for this navigation test.");
 
-        await ClickUiAsync(profile, "squad_" + profile.SquadSize.ToLowerInvariant(),
-            20_000, cancellation);
-        _log($"Matchmaking selected; waiting {profile.TeleportWaitMs / 1000d:0.#} seconds for teleport...");
-        await _pause.DelayAsync(profile.TeleportWaitMs, cancellation);
+        await NavigateEntryScreensAsync(profile, stopAtMapSelection: true, cancellation);
     }
 
     public async Task NavigateToOverrideAsync(MacroProfile profile, CancellationToken cancellation)
@@ -183,28 +164,116 @@ public sealed class GuidedLobbyRunner
     public bool IsVisible(MacroProfile profile, VisionTemplate template) =>
         _vision.Find(profile, template, _store).Found;
 
-    private async Task ClickUiAsync(MacroProfile profile, string id, int timeoutMs,
+    private async Task NavigateEntryScreensAsync(MacroProfile profile, bool stopAtMapSelection,
         CancellationToken cancellation)
     {
-        var template = _assets.Ui(id);
+        if (profile.GameMode.Equals("Hardcore", StringComparison.OrdinalIgnoreCase) &&
+            profile.SquadSize.Equals("Quad", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Hardcore supports Solo, Duo, or Trio—not Quad.");
+
+        _log($"Screen-aware lobby: {profile.GameMode} | {DescribeMode(profile)} | {profile.SquadSize}");
+        var timeoutMs = Math.Max(90_000, profile.TeleportWaitMs + 60_000);
+        var elapsed = 0;
+        var lastState = TdsScreenState.Unknown;
+        var best = new TdsScreenRecognition(TdsScreenState.Unknown, 0, "",
+            new VisionMatch(false, 0, Point.Empty, Rectangle.Empty));
+        var squadSubmitted = false;
+
+        while (elapsed < timeoutMs)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            await _pause.WaitIfPausedAsync(cancellation);
+
+            var screen = _screens.Recognize(profile);
+            if (screen.Score > best.Score) best = screen;
+            if (screen.State != lastState)
+            {
+                _log(screen.Recognized
+                    ? $"Recognized {DescribeState(screen.State)} ({screen.Score:P0})."
+                    : $"Waiting for the next TDS screen; best marker is {screen.Marker} ({screen.Score:P0}).");
+                lastState = screen.State;
+            }
+
+            switch (screen.State)
+            {
+                case TdsScreenState.MainLobby:
+                    await ClickUiAsync(profile, "play", 5_000, cancellation, .70);
+                    break;
+
+                case TdsScreenState.GameModeSelection:
+                    await ClickUiAsync(profile, profile.GameMode.ToLowerInvariant() switch
+                    {
+                        "hardcore" => "mode_hardcore",
+                        "special modes" => "mode_special",
+                        _ => "mode_survival"
+                    }, 8_000, cancellation, .70);
+                    break;
+
+                case TdsScreenState.HardcoreDifficulty:
+                    await ClickUiAsync(profile, "difficulty_hardcore", 8_000, cancellation, .70);
+                    break;
+
+                case TdsScreenState.SurvivalDifficulty:
+                    await ClickUiAsync(profile, DifficultyAsset(profile), 8_000, cancellation, .70);
+                    break;
+
+                case TdsScreenState.SpecialModeSelection:
+                    await ClickUiAsync(profile, profile.SpecialMode.ToLowerInvariant() switch
+                    {
+                        "polluted wasteland ii" => "special_polluted",
+                        "pizza party" => "special_pizza",
+                        _ => "special_badlands"
+                    }, 8_000, cancellation, .70);
+                    break;
+
+                case TdsScreenState.SquadSelection:
+                    await ClickUiAsync(profile, "squad_" + profile.SquadSize.ToLowerInvariant(),
+                        8_000, cancellation, .70);
+                    squadSubmitted = true;
+                    if (!stopAtMapSelection)
+                    {
+                        _log($"Matchmaking selected; waiting {profile.TeleportWaitMs / 1000d:0.#} seconds for teleport...");
+                        await _pause.DelayAsync(profile.TeleportWaitMs, cancellation);
+                        return;
+                    }
+                    _log("Squad submitted. Waiting for the map-selection world...");
+                    break;
+
+                case TdsScreenState.MapSelection:
+                    if (_screens.IsMapSelectionVisible(profile))
+                    {
+                        _log("SUCCESS: map-selection world recognized.");
+                        return;
+                    }
+                    break;
+
+                case TdsScreenState.OverridePrompt:
+                case TdsScreenState.OverridePopup:
+                    _log("SUCCESS: already inside the map-selection world.");
+                    return;
+            }
+
+            var delay = screen.Recognized ? 650 : profile.VisionPollMs;
+            await _pause.DelayAsync(delay, cancellation);
+            elapsed += delay;
+        }
+
+        var stage = squadSubmitted ? "after squad matchmaking" : "in the lobby menus";
+        throw new TimeoutException(
+            $"Could not reach the map-selection world {stage}. " +
+            $"Best visual marker: {best.Marker} at {best.Score:P0}.");
+    }
+
+    private async Task ClickUiAsync(MacroProfile profile, string id, int timeoutMs,
+        CancellationToken cancellation, double confidence = .78)
+    {
+        var template = _assets.Ui(id, confidence);
         var match = await WaitForAsync(profile, template, timeoutMs, cancellation);
         if (!match.Found)
             throw new TimeoutException($"Could not find '{template.Name}' on the TDS screen. Best score: {match.Score:P0}.");
         InputPlayer.Click(match.ScreenCenter);
         _log($"Clicked {template.Name} ({match.Score:P0}).");
         await _pause.DelayAsync(350, cancellation);
-    }
-
-    private async Task<bool> TryClickUiAsync(MacroProfile profile, string id, int timeoutMs,
-        CancellationToken cancellation)
-    {
-        var template = _assets.Ui(id);
-        var match = await WaitForAsync(profile, template, timeoutMs, cancellation);
-        if (!match.Found) return false;
-        InputPlayer.Click(match.ScreenCenter);
-        _log($"Clicked {template.Name} ({match.Score:P0}).");
-        await _pause.DelayAsync(350, cancellation);
-        return true;
     }
 
     private async Task WaitForUiAsync(MacroProfile profile, string id, int timeoutMs,
@@ -239,4 +308,29 @@ public sealed class GuidedLobbyRunner
             : profile.GameMode.Equals("Survival", StringComparison.OrdinalIgnoreCase)
                 ? profile.Difficulty
                 : "Hardcore";
+
+    private static string DifficultyAsset(MacroProfile profile) =>
+        profile.Difficulty.ToLowerInvariant() switch
+        {
+            "easy" => "difficulty_easy",
+            "casual" => "difficulty_casual",
+            "intermediate" => "difficulty_intermediate",
+            "molten" => "difficulty_molten",
+            "fallen" => "difficulty_fallen",
+            _ => "difficulty_frost"
+        };
+
+    private static string DescribeState(TdsScreenState state) => state switch
+    {
+        TdsScreenState.MainLobby => "the TDS main lobby",
+        TdsScreenState.GameModeSelection => "the game-mode menu",
+        TdsScreenState.HardcoreDifficulty => "the Hardcore difficulty menu",
+        TdsScreenState.SurvivalDifficulty => "the Survival difficulty menu",
+        TdsScreenState.SpecialModeSelection => "the Special Modes menu",
+        TdsScreenState.SquadSelection => "the squad-size menu",
+        TdsScreenState.MapSelection => "the map-selection world",
+        TdsScreenState.OverridePrompt => "the VIP override prompt",
+        TdsScreenState.OverridePopup => "the VIP map list",
+        _ => "an unknown screen"
+    };
 }
