@@ -7,15 +7,18 @@ public sealed class MacroEngine
     private readonly VisionService _vision;
     private readonly ProfileStore _store;
     private readonly GuidedLobbyRunner _guidedLobby;
+    private readonly TdsGameDetector _tdsDetector;
     private readonly Action<string> _log;
 
     public bool IsRunning { get; private set; }
     public MacroPhase? CurrentPhase { get; private set; }
 
-    public MacroEngine(VisionService vision, ProfileStore store, BuiltInAssetStore assets, Action<string> log)
+    public MacroEngine(VisionService vision, ProfileStore store, BuiltInAssetStore assets,
+        TdsGameDetector tdsDetector, Action<string> log)
     {
         _vision = vision;
         _store = store;
+        _tdsDetector = tdsDetector;
         _log = log;
         _guidedLobby = new GuidedLobbyRunner(vision, store, assets, log);
     }
@@ -248,11 +251,15 @@ public sealed class MacroEngine
         profile.Templates.FirstOrDefault(t => t.Id == id) ??
         throw new InvalidOperationException("This vision action refers to a missing template.");
 
-    private static void RequireRoblox(MacroProfile profile)
+    private void RequireRoblox(MacroProfile profile)
     {
-        if (!NativeMethods.TryGetRobloxClient(out _, out _))
-            throw new InvalidOperationException("Roblox is not open. Start TDS in the Roblox desktop client first.");
-        if (profile.FocusRoblox && !NativeMethods.FocusRoblox())
-            throw new InvalidOperationException("Roblox was found, but Windows would not focus it.");
+        var detection = _tdsDetector.DetectForAutomation(profile.FocusRoblox);
+        if (detection.State == TdsTargetState.NotRunning)
+            throw new InvalidOperationException(
+                "Roblox is not open. Start Tower Defense Simulator in the Roblox desktop client first.");
+        if (!detection.IsTds)
+            throw new InvalidOperationException(
+                "Roblox is open, but Tower Defense Simulator was not recognized. " +
+                "The Roblox home screen is not accepted as an automation target.");
     }
 }

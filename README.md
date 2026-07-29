@@ -8,13 +8,15 @@ saved profiles, image recognition, guided lobby navigation, and win/loss recover
 > Simulator developers. Automation may be restricted by their rules; use it at
 > your own risk.
 
-## Current v0.2 features
+## Current v0.2.1 features
 
 - Saved macro profiles with separate `Lobby`, `MapRoute`, `Align`, `Match`, and
   `LossRecovery` recordings
 - Continuous mode and an optional maximum-win limit
 - Always-on-top option
 - Mouse coordinates recorded relative to the Roblox client
+- TDS-specific target validation: a Roblox process is only a candidate; automation
+  is enabled after a Tower Defense Simulator UI marker is recognized
 - Image actions: wait until visible, find and click, and hold a movement key
   until a checkpoint is visible
 - Built-in recognition templates for the supplied TDS lobby screens

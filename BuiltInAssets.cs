@@ -27,6 +27,7 @@ public sealed class BuiltInAssetStore
     private readonly Dictionary<string, (double X, double Y, double W, double H)> _regions =
         new(StringComparer.OrdinalIgnoreCase)
         {
+            ["tds_players_label"] = (.78, .03, .20, .15),
             ["play"] = (.38, .72, .24, .24),
             ["mode_hardcore"] = (.16, .27, .19, .22),
             ["mode_survival"] = (.40, .27, .18, .22),

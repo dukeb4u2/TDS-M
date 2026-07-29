@@ -104,7 +104,8 @@ internal static class SelfTest
                     $"location={visionMatch.ScreenBounds.X},{visionMatch.ScreenBounds.Y}.");
             var builtIns = new BuiltInAssetStore(Path.Combine(root, "builtins"));
             if (builtIns.Maps.RegularMaps.Count < 60 || builtIns.Maps.HardcoreMaps.Count != 4 ||
-                !File.Exists(builtIns.Ui("play").FileName))
+                !File.Exists(builtIns.Ui("play").FileName) ||
+                !File.Exists(builtIns.Ui("tds_players_label").FileName))
                 throw new InvalidOperationException("Built-in TDS UI/map assets failed validation.");
             Console.WriteLine("SELF-TEST PASS");
         }

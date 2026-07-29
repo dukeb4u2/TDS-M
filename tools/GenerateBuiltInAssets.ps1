@@ -81,6 +81,7 @@ function Save-CropWhiteToBlack {
 }
 
 $crops = @(
+    @('main menu.png', 'tds_players_label', 1558, 96, 88, 30),
     @('main menu.png', 'play', 856, 886, 208, 60),
     @('Game mode selection screen.png', 'mode_hardcore', 397, 386, 170, 68),
     @('Game mode selection screen.png', 'mode_survival', 882, 386, 172, 68),

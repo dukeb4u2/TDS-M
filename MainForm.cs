@@ -7,6 +7,7 @@ public sealed class MainForm : Form
     private readonly ProfileStore _store = new();
     private readonly VisionService _vision = new();
     private readonly BuiltInAssetStore _builtIns = new();
+    private readonly TdsGameDetector _tdsDetector;
     private readonly InputRecorder _recorder;
     private readonly MacroEngine _engine;
     private readonly List<MacroProfile> _profiles = [];
@@ -65,7 +66,8 @@ public sealed class MainForm : Form
         KeyPreview = true;
 
         BuildUi();
-        _engine = new MacroEngine(_vision, _store, _builtIns, Log);
+        _tdsDetector = new TdsGameDetector(_vision, _store, _builtIns);
+        _engine = new MacroEngine(_vision, _store, _builtIns, _tdsDetector, Log);
         _recorder = new InputRecorder();
         _recorder.ActionRecorded += action =>
         {
@@ -641,7 +643,7 @@ public sealed class MainForm : Form
         if (_recorder.IsRecording || _engine.IsRunning) return;
         if (!NativeMethods.TryGetRobloxClient(out _, out _))
         {
-            ShowError("Open Roblox and join TDS before recording.");
+            ShowError("Open Tower Defense Simulator in the Roblox desktop client before recording.");
             return;
         }
         var actions = CurrentProfile.Phases[CurrentPhase];
@@ -656,6 +658,15 @@ public sealed class MainForm : Form
         WindowState = FormWindowState.Minimized;
         NativeMethods.FocusRoblox();
         await Task.Delay(500);
+        var detection = _tdsDetector.Detect(allowRecentValidation: false);
+        if (!detection.IsTds)
+        {
+            WindowState = FormWindowState.Normal;
+            Activate();
+            ShowError("Roblox is open, but Tower Defense Simulator was not recognized. " +
+                      "Show the TDS game window—not the Roblox home screen—and try again.");
+            return;
+        }
         _recorder.Start();
         Log($"Recording {CurrentPhase}. Press F7 to stop.");
         UpdateButtons();
@@ -749,14 +760,23 @@ public sealed class MainForm : Form
         if (_recorder.IsRecording || _engine.IsRunning) return;
         var name = TextPromptDialog.Show(this, "Capture vision template", "Template name (example: Victory button):");
         if (name is null) return;
-        if (!NativeMethods.TryGetRobloxClient(out _, out var client))
+        if (!NativeMethods.TryGetRobloxClient(out _, out _))
         {
-            ShowError("Open Roblox and show the screen you want to capture first.");
+            ShowError("Open Tower Defense Simulator and show the screen you want to capture first.");
             return;
         }
         WindowState = FormWindowState.Minimized;
         NativeMethods.FocusRoblox();
         await Task.Delay(650);
+        var detection = _tdsDetector.Detect(allowRecentValidation: false);
+        if (!detection.IsTds)
+        {
+            WindowState = FormWindowState.Normal;
+            Activate();
+            ShowError("Roblox is open, but the visible window was not recognized as Tower Defense Simulator.");
+            return;
+        }
+        var client = detection.ClientBounds;
         var capture = CaptureOverlay.Pick(this);
         WindowState = FormWindowState.Normal;
         Activate();
@@ -881,9 +901,17 @@ public sealed class MainForm : Form
 
     private void UpdateRobloxStatus()
     {
-        var found = NativeMethods.TryGetRobloxClient(out _, out var bounds);
-        _robloxStatus.Text = found ? $"● Roblox found  {bounds.Width}×{bounds.Height}" : "○ Roblox not found";
-        _robloxStatus.ForeColor = found ? Color.FromArgb(92, 216, 151) : Color.FromArgb(235, 119, 119);
+        var detection = _tdsDetector.Detect();
+        _robloxStatus.Text = detection.State switch
+        {
+            TdsTargetState.TdsDetected =>
+                $"● TDS detected  {detection.ClientBounds.Width}×{detection.ClientBounds.Height}",
+            TdsTargetState.RobloxOnly => "○ Roblox open — TDS not detected",
+            _ => "○ Roblox not running"
+        };
+        _robloxStatus.ForeColor = detection.IsTds
+            ? Color.FromArgb(92, 216, 151)
+            : Color.FromArgb(235, 119, 119);
         _robloxStatus.Left = _robloxStatus.Parent?.ClientSize.Width - _robloxStatus.Width - 20 ?? 0;
         _runStatus.Text = _recorder.IsRecording ? "RECORDING" :
             _engine.IsRunning ? $"RUNNING: {_engine.CurrentPhase}" : "Ready";
